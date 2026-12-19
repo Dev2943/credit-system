@@ -119,3 +119,7 @@ Structure: `merton_model.py`, `merton_realdata.py`, `first_passage.py`, `reduced
 ---
 
 Seventh project in a quantitative finance portfolio spanning derivatives pricing, risk, factor models, and now credit — built to develop the single-name-to-portfolio-to-optimization-to-AI toolkit of a credit portfolio quant.
+
+## Interactive explainer
+
+`site/` is a static web page that explains this project interactively, with the core calculations ported to JavaScript and checked against the Python/Excel outputs. Run it locally with `cd site && python3 -m http.server 8000`; `vercel.json` deploys it as a static site.
