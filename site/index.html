@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credit Portfolio Analytics · Dev Golakiya</title>
+<meta name="description" content="From one company's default risk to a 100-name portfolio's tail loss, the CDS hedges that cut it most, and a grounded risk briefing: a four-layer credit system, explained interactively.">
+<meta name="author" content="Dev Golakiya">
+<meta name="theme-color" content="#09090B">
+<meta property="og:title" content="Integrated Credit Portfolio Analytics & Hedging System">
+<meta property="og:description" content="Merton default risk, Gaussian-copula tail losses, CDS hedge optimisation and a grounded briefing, running live in your browser.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2309090B'/%3E%3Cpath d='M8 48 Q20 10 30 40 Q36 54 56 52' stroke='%23BFE3FF' stroke-width='3' fill='none'/%3E%3Cpath d='M44 52 L56 52 L56 44' stroke='%23FF6B6B' stroke-width='4' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="kit.css">
+<style>
+  .layers { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 30px; }
+  .layers li { padding: 14px 16px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); position: relative; }
+  .layers li a { text-decoration: none; display: grid; gap: 4px; }
+  .layers b { font-weight: 500; } .layers span { font-size: .8rem; color: var(--ink-3); }
+  .layers em { font-style: normal; font-size: .72rem; color: var(--ice); letter-spacing: .06em; text-transform: uppercase; }
+  .layers li:not(:last-child)::after { content: '→'; position: absolute; right: -10px; top: 50%; transform: translate(50%, -50%); color: var(--ink-3); }
+  @media (max-width: 900px) { .layers { grid-template-columns: 1fr 1fr; } .layers li::after { display: none; } }
+  .brief { display: grid; gap: 12px; font-size: .95rem; color: var(--ink-2); line-height: 1.6; }
+  .brief p { color: var(--ink-2); }
+  .brief b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .sector-bars { display: grid; gap: 8px; margin-top: 10px; }
+  .sector-bars div { display: grid; grid-template-columns: 96px 1fr 56px; gap: 10px; align-items: center; font-size: .84rem; color: var(--ink-2); }
+  .sector-bars i { display: block; height: 12px; border-radius: 3px; background: var(--ice); }
+  .sector-bars i.big { background: var(--dn); }
+  .sector-bars span:last-child { font-family: var(--mono); font-size: .8rem; text-align: right; }
+</style>
+</head>
+<body>
+<a class="skip" href="#single">Skip to the models</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="https://github.com/Dev2943" target="_blank" rel="noopener noreferrer"><span class="dot" aria-hidden="true"></span>Dev Golakiya</a>
+    <nav aria-label="Sections">
+      <a href="#single">1 · One company</a>
+      <a href="#portfolio">2 · Portfolio tail</a>
+      <a href="#hedge">3 · Hedging</a>
+      <a href="#brief">4 · Briefing</a>
+    </nav>
+    <a class="pill" href="https://github.com/Dev2943/credit-system" target="_blank" rel="noopener noreferrer">Code ↗</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <p class="eyebrow">Python · SciPy · Credit risk</p>
+    <h1>Credit Portfolio Analytics & Hedging</h1>
+    <p class="lede">A bank that lends to 100 companies needs three answers: <strong>how likely is each to default</strong>, <strong>how bad could losses get if several default together</strong>, and <strong>which insurance (credit default swaps) cuts that risk most per dollar</strong>. This system answers them in four layers, each feeding the next, and finishes with a plain-English briefing in which every number comes from the models. The layers run live below.</p>
+    <div class="status" id="status" role="status">Loading…</div>
+    <ol class="layers">
+      <li><a href="#single"><em>Layer 1</em><b>Single-name credit</b><span>Merton, first-passage, CDS spread</span></a></li>
+      <li><a href="#portfolio"><em>Layer 2</em><b>Portfolio tail risk</b><span>Gaussian copula, credit VaR / ES</span></a></li>
+      <li><a href="#hedge"><em>Layer 3</em><b>Hedge optimisation</b><span>CDS protection on a budget</span></a></li>
+      <li><a href="#brief"><em>Layer 4</em><b>Grounded briefing</b><span>models compute, text communicates</span></a></li>
+    </ol>
+    <dl class="stats">
+      <div><dt>tail at 99.9%, ρ 0 → 0.5</dt><dd>3.1× → 17.8×</dd><span>times the expected loss</span></div>
+      <div><dt>tail risk cut, same budget</dt><dd>21% → 24%</dd><span>greedy → SLSQP optimiser (project run)</span></div>
+      <div><dt>hidden concentration</dt><dd>40%</dd><span>in one sector, 76 effective names</span></div>
+      <div><dt>tests passing</dt><dd>44</dd><span>across all layers</span></div>
+    </dl>
+  </section>
+
+  <section class="block" id="single">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Layer 1</p>
+        <h2>How likely is one company to default?</h2>
+        <p>Merton's insight: shareholders own a <strong>call option on the company's assets</strong>. If assets end below the debt, they walk away and lenders take the loss. From the share price and its volatility you can back out the hidden asset value, then measure how many standard deviations it sits above the debt: the <strong>distance to default</strong>. The first-passage model adds that default can happen any time the assets touch the debt, not only at the end.</p>
+      </div>
+      <div class="split">
+        <div class="card ctl">
+          <div class="chips" id="firms">
+            <button type="button" data-f="100000,0.25,40000">Healthy, low leverage</button>
+            <button type="button" data-f="20000,0.55,90000">Stressed, high leverage</button>
+            <button type="button" data-f="5000,0.9,30000">Distressed</button>
+          </div>
+          <div class="slider"><div class="lab"><span>Equity (market value)</span><output for="E"></output></div><input type="range" id="E" min="2000" max="150000" step="1000" value="20000"></div>
+          <div class="slider"><div class="lab"><span>Equity volatility</span><output for="sE"></output></div><input type="range" id="sE" min="0.1" max="1.2" step="0.01" value="0.55"></div>
+          <div class="slider"><div class="lab"><span>Debt (face value, due in 1 year)</span><output for="D"></output></div><input type="range" id="D" min="5000" max="200000" step="1000" value="90000"></div>
+          <p class="note">r = 4.5%, asset drift μ = 8%, one-year horizon, as in <code>first_passage.py</code>. Amounts in $ thousands.</p>
+        </div>
+        <div class="card">
+          <dl class="kpis" id="firm-kpis"></dl>
+          <div class="chart mt" id="firm-chart"></div>
+          <div id="firm-legend"></div>
+          <div class="callout mt" id="firm-note"></div>
+        </div>
+      </div>
+      <div class="card mt"><h3>From the repo <span class="tag-real">project output</span></h3><figure class="fig"><img src="img/fig3_singlename.png" alt="Single-name credit: Merton versus first-passage default probability and the implied CDS spread" loading="lazy" width="2081" height="760"></figure><p class="fig-cap">The real-data run ranked Microsoft, Ford and Carnival in the correct credit order from equity and balance-sheet data alone.</p></div>
+    </div>
+  </section>
+
+  <section class="block" id="portfolio">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Layer 2</p>
+        <h2>Correlation doesn't change the average loss. It changes the tail.</h2>
+        <p>A 100-name, $100M loan book. Each company's health is driven partly by one shared economy factor and partly by its own luck; <strong>correlation ρ</strong> sets how much is shared. Defaults happen when health falls below a threshold set by that company's default probability. Drag ρ and watch: the expected loss barely moves, but the disaster scenarios grow enormously, which is exactly what sank CDO models in 2008.</p>
+      </div>
+      <div class="split">
+        <div class="card ctl">
+          <div class="slider"><div class="lab"><span>Default correlation ρ</span><output for="rho"></output></div><input type="range" id="rho" min="0" max="0.6" step="0.01" value="0.2"></div>
+          <dl class="kpis" id="pf-kpis"></dl>
+          <p class="note">50,000 scenarios per setting, the same book as <code>copula.py</code> (seed 7): PDs from 0.3% to 8%, recoveries around 40%.</p>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <h3>Loss distribution across 50,000 scenarios <span class="muted">count, log scale</span></h3>
+            <div class="chart" id="loss-chart"></div>
+            <div id="loss-legend"></div>
+          </div>
+          <div class="card">
+            <h3>Expected loss vs the 1-in-1,000 loss, as correlation rises</h3>
+            <div class="chart" id="rho-chart"></div>
+            <div id="rho-legend"></div>
+          </div>
+        </div>
+      </div>
+      <div class="grid2 mt">
+        <div class="card">
+          <h3>Concentration hides at the sector level</h3>
+          <p id="conc-text"></p>
+          <div class="sector-bars" id="sectors"></div>
+        </div>
+        <div class="card"><figure class="fig"><img src="img/fig1_correlation_tail.png" alt="Loss distributions at rising correlation: same mean, much fatter tail" loading="lazy" width="2081" height="760"></figure><p class="fig-cap">From the repo: the same finding across ρ = 0 to 0.5.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="hedge">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Layer 3</p>
+        <h2>Which hedges buy the most protection?</h2>
+        <p>A credit default swap pays out if a company defaults, for an annual premium. Insuring everything is expensive, so with a fixed budget the question is <strong>which names to insure</strong>. The greedy rule ranks companies by their share of the tail loss per dollar of premium and buys in that order. The project's optimiser (SLSQP over all 100 hedge sizes at once) does about 3 points better because it accounts for names that default together.</p>
+      </div>
+      <div class="split">
+        <div class="card ctl">
+          <div class="slider"><div class="lab"><span>Hedging budget (share of insuring everything)</span><output for="bud"></output></div><input type="range" id="bud" min="0" max="1" step="0.02" value="0.2"></div>
+          <dl class="kpis" id="hedge-kpis"></dl>
+          <p class="note">Uses ρ from Layer 2. CDS spreads use the credit triangle, spread = hazard × (1 − 40% recovery). Hedges are full-size on the chosen names; losses are re-run on the same scenarios so choices compare fairly.</p>
+        </div>
+        <div class="card">
+          <h3>Tail risk left vs money spent</h3>
+          <div class="chart" id="front-chart"></div>
+          <div id="front-legend"></div>
+        </div>
+      </div>
+      <div class="card mt"><figure class="fig"><img src="img/fig2_hedging_frontier.png" alt="Hedging frontier from the project: ES against budget for the greedy and optimised hedges" loading="lazy" width="1330" height="805" style="max-width:760px;margin:0 auto"></figure><p class="fig-cap">From the repo: the efficient frontier, greedy vs constrained optimiser.</p></div>
+    </div>
+  </section>
+
+  <section class="block" id="brief">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Layer 4</p>
+        <h2>A risk briefing where every number is checked</h2>
+        <p>The last layer writes the desk briefing. <strong>Design rule: the models compute, the language layer only communicates.</strong> Every figure is passed in from the tested engine; nothing is invented. The project sends this grounded context to an LLM when a key is configured and otherwise uses the template below, which is rebuilt live from your settings above.</p>
+      </div>
+      <div class="card"><div class="brief" id="brief-text"></div><p class="note" id="brief-src"></p></div>
+      <div class="card mt">
+        <h3>How this page matches the Python</h3>
+        <p>The browser code is a port of <code>merton_model.py</code>, <code>first_passage.py</code>, <code>copula.py</code>, <code>portfolio_risk.py</code>, the greedy hedge in <code>optimization.py</code> and the template in <code>ai_agent.py</code>, on the identical 100-name book. Fed NumPy's random draws it matches the Python losses, VaR, ES and risk shares to within 1e-13, and the Merton/first-passage figures to within 1e-12. The SLSQP optimiser itself isn't ported; its 24% result is quoted from the project.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span>Built by <a href="https://github.com/Dev2943" target="_blank" rel="noopener noreferrer">Dev Golakiya</a>. Everything runs in your browser; nothing is sent anywhere.</span>
+  <a href="https://github.com/Dev2943/credit-system" target="_blank" rel="noopener noreferrer">github.com/Dev2943/credit-system ↗</a>
+</footer>
+<noscript><p class="wrap">This page runs the credit models in your browser and needs JavaScript.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
