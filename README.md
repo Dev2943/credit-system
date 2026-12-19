@@ -1,5 +1,7 @@
 # Integrated Credit Portfolio Analytics & Trading System
 
+**Live demo: [credit-system-theta.vercel.app](https://credit-system-theta.vercel.app/)**: all four layers running live: single-name default risk, copula tail losses, CDS hedging and the grounded briefing.
+
 A four-layer quantitative system that mirrors the work of a bank's Credit Portfolio Group quant research function: it prices single-name credit risk, measures correlated portfolio losses, optimizes hedges against a budget, and uses an LLM to turn the output into a desk-ready briefing. Built from first principles in Python, validated against real market data, and covered by 44 tests.
 
 The system answers one end-to-end question: **given a book of credit exposures, where is the tail risk, what should we hedge, and what does it cost?**
@@ -122,4 +124,4 @@ Seventh project in a quantitative finance portfolio spanning derivatives pricing
 
 ## Interactive explainer
 
-`site/` is a static web page that explains this project interactively, with the core calculations ported to JavaScript and checked against the Python/Excel outputs. Run it locally with `cd site && python3 -m http.server 8000`; `vercel.json` deploys it as a static site.
+Live at **[credit-system-theta.vercel.app](https://credit-system-theta.vercel.app/)**. `site/` is a static web page that explains this project interactively, with the core calculations ported to JavaScript and checked against the Python/Excel outputs. Run it locally with `cd site && python3 -m http.server 8000`; `vercel.json` deploys it as a static site.
